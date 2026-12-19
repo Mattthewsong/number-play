@@ -210,10 +210,45 @@ function pickVoice() {
 }
 if (tts) { pickVoice(); tts.onvoiceschanged = pickVoice; }
 
-function say(text, rate = 0.95) {
+/* ---------- 녹음 음성 (audio/*.mp3) ----------
+   파일이 있으면 그 목소리로, 없으면 기계 음성으로 읽는다. */
+const END_TEXT = '별 열 개 모았어! 준희야, 재희야, 정말 잘했어!';
+const CLIP = { '준희야, 재희야, 숫자놀이 하자!': 'start', '다시 찾아볼까?': 'retry', [END_TEXT]: 'end' };
+for (let n = 1; n <= 10; n++) CLIP[`${WORD[n]}${JOSA[n]} 찾아봐!`] = 'q' + n;
+PRAISE.forEach((t, i) => CLIP[t] = 'ok' + (i + 1));
+const raw = {}, buf = {};
+let playing = null;
+Object.values(CLIP).forEach(k =>
+  fetch(`audio/${k}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(a => { if (a) raw[k] = a; }).catch(() => {}));
+function decode(k) {
+  if (buf[k] || !raw[k] || !ac) return Promise.resolve(buf[k]);
+  return ac.decodeAudioData(raw[k].slice(0)).then(b => (buf[k] = b)).catch(() => null);
+}
+function stopAll() {
+  if (playing) { try { playing.stop(); } catch (e) {} playing = null; }
+  if (tts) tts.cancel();
+}
+
+async function say(text, rate = 0.95) {
+  const k = CLIP[text], b = k && await decode(k);
+  if (b) {
+    stopAll();
+    return new Promise(done => {
+      const src = ac.createBufferSource();
+      src.buffer = b; src.connect(ac.destination);
+      let fin = false;
+      const end = () => { if (!fin) { fin = true; done(); } };
+      src.onended = end; setTimeout(end, b.duration * 1000 + 600);
+      playing = src; src.start();
+    });
+  }
+  return speak(text, rate);
+}
+
+function speak(text, rate) {
   return new Promise(done => {
     if (!tts) return setTimeout(done, 900);
-    tts.cancel();
+    stopAll();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR'; u.rate = rate; u.pitch = 1.0;
     if (voice) u.voice = voice;
@@ -321,11 +356,12 @@ async function finish() {
   $('bigstars').innerHTML = Array.from({ length: s.stars }, (_, i) => `<i style="animation-delay:${i * 0.12}s"></i>`).join('');
   tone([523, 659, 784, 1047], 'sine', 0.18);
   burst();
-  await say(`별 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][s.stars] || s.stars} 개 모았어! 준희야, 재희야, 정말 잘했어!`, 0.9);
+  await say(s.stars === 10 ? END_TEXT : `별 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉'][s.stars]} 개 모았어! 준희야, 재희야, 정말 잘했어!`, 0.9);
 }
 
 async function begin(resume) {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
+  Object.keys(raw).forEach(decode);
   if (!resume) s = { ...s, round: 0, stars: 0, count: MIN, streak: 0, miss: 0 };
   show('game'); drawStars();
   $('cards').innerHTML = '';
@@ -340,7 +376,7 @@ let resumable = false;
 $('go').addEventListener('click', () => { begin(resumable); resumable = false; });
 $('replay').addEventListener('click', () => begin(false));
 $('again').addEventListener('click', () => { if (!busy) ask(); });
-$('home').addEventListener('click', () => { if (tts) tts.cancel(); busy = true; show('start'); });
+$('home').addEventListener('click', () => { stopAll(); busy = true; show('start'); });
 $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) pick(b); });
 
 /* 페이지가 새로 고쳐져도 진행 상황 유지 */
