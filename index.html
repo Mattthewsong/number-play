@@ -204,16 +204,18 @@ let busy = false, voice = null, ac = null;
 const tts = window.speechSynthesis;
 function pickVoice() {
   const vs = tts ? tts.getVoices().filter(v => /^ko/i.test(v.lang)) : [];
-  voice = vs.find(v => /yuna|sora|female|여/i.test(v.name)) || vs[0] || null;
+  // 향상된/프리미엄 음성을 우선 사용 (아이패드 설정에서 내려받은 경우)
+  const score = v => (/premium|enhanced|향상|고급|프리미엄/i.test(v.name) ? 4 : 0) + (/yuna|유나|sora|female|여/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+  voice = vs.sort((x, y) => score(y) - score(x))[0] || null;
 }
 if (tts) { pickVoice(); tts.onvoiceschanged = pickVoice; }
 
-function say(text, rate = 0.85) {
+function say(text, rate = 0.95) {
   return new Promise(done => {
     if (!tts) return setTimeout(done, 900);
     tts.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR'; u.rate = rate; u.pitch = 1.15;
+    u.lang = 'ko-KR'; u.rate = rate; u.pitch = 1.0;
     if (voice) u.voice = voice;
     let fin = false;
     const end = () => { if (!fin) { fin = true; done(); } };
@@ -319,7 +321,7 @@ async function finish() {
   $('bigstars').innerHTML = Array.from({ length: s.stars }, (_, i) => `<i style="animation-delay:${i * 0.12}s"></i>`).join('');
   tone([523, 659, 784, 1047], 'sine', 0.18);
   burst();
-  await say(`별 ${s.stars}개 모았어! 준희야, 재희야, 정말 잘했어!`, 0.9);
+  await say(`별 ${['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][s.stars] || s.stars} 개 모았어! 준희야, 재희야, 정말 잘했어!`, 0.9);
 }
 
 async function begin(resume) {
