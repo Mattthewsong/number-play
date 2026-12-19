@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>숫자놀이</title>
-<meta name="claude:search" content="어린아이를 위한 1부터 10까지 숫자 찾기 놀이. 음성으로 숫자를 불러주면 화면의 큰 숫자 카드 중에서 그 숫자를 터치한다. 하늘색 바탕에 알록달록한 풍선과 숫자 카드, 점 힌트, 별 보상이 있는 유아용 교육 게임.">
+<meta name="claude:search" content="어린아이를 위한 1부터 10까지 숫자 찾기 놀이. 음성으로 숫자를 불러주면 화면의 큰 숫자 카드 중에서 그 숫자를 터치한다. 공룡들이 그네와 미끄럼틀을 타는 놀이터 배경에 숫자 카드, 점 힌트, 별 보상이 있는 유아용 교육 게임.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
 <style>
@@ -16,7 +16,40 @@ html,body{height:100%}
 body{margin:0;background:linear-gradient(var(--bg) 0 70%,var(--bg2));color:var(--ink);font:20px/1.3 Jua,"Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
 button{font:inherit;color:inherit;border:0;cursor:pointer}
 button:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+/* 놀이터 배경 */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.ground{position:absolute;left:-5%;right:-5%;bottom:0;height:20vh;background:light-dark(#7ed957,#2f6b3a);border-radius:50% 50% 0 0/40px 40px 0 0;box-shadow:inset 0 10px 0 light-dark(#9be870,#3d8049)}
+.sand{position:absolute;bottom:4vh;height:7vh;border-radius:50%;background:light-dark(#f4d58d,#8a7444)}
+.sand.l{left:1vw;width:34vh}.sand.r{right:0;width:44vh}
+.cloud{position:absolute;fill:light-dark(#fff,#ffffff22);animation:drift 70s linear infinite}
+.cloud.c1{top:9vh;width:160px;left:-200px}.cloud.c2{top:15vh;width:110px;left:-200px;animation-duration:95s;animation-delay:-50s}
+@keyframes drift{to{transform:translateX(calc(100vw + 400px))}}
+.swing,.slide{position:absolute;bottom:calc(20vh - 16px);height:min(46vh,380px)}
+.swing{left:max(0px,2vw)}.slide{right:0}
+.swing .seat{transform-origin:130px 34px;animation:swing 2.6s ease-in-out infinite alternate}
+@keyframes swing{from{transform:rotate(-28deg)}to{transform:rotate(28deg)}}
+.slide .rider{animation:ride 10s linear infinite}
+.slide .step{animation:step .4s ease-in-out infinite alternate}
+@keyframes ride{
+ 0%{transform:translate(18px,292px)}
+ 8%{transform:translate(52px,292px)}
+ 28%{transform:translate(52px,96px)}
+ 34%{transform:translate(92px,92px)}
+ 38%{transform:translate(104px,96px) rotate(38deg)}
+ 50%{transform:translate(262px,262px) rotate(38deg);animation-timing-function:ease-out}
+ 54%{transform:translate(286px,292px)}
+ 58%{transform:translate(290px,262px)}
+ 62%{transform:translate(290px,292px)}
+ 66%{transform:translate(290px,292px) scaleX(-1)}
+ 96%{transform:translate(18px,292px) scaleX(-1)}
+ 100%{transform:translate(18px,292px)}}
+@keyframes step{to{transform:translateY(-4px)}}
+.baby{position:absolute;bottom:6vh;left:50%;height:min(14vh,110px);margin-left:-50px}
+.baby g{transform-origin:60px 100px;animation:hop 6s ease-in-out infinite}
+@keyframes hop{0%,78%,100%{transform:none}84%{transform:translateY(-26px)}90%{transform:none}95%{transform:translateY(-14px)}}
+body.cheer .baby g{animation:cheer .45s ease-in-out 3}
+@keyframes cheer{50%{transform:translateY(-34px) rotate(-8deg)}}
+.screen{position:fixed;inset:0;z-index:1;display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .screen.on{display:flex}
 h1{margin:0;font-size:clamp(52px,11vw,110px);font-weight:400;color:#fff;text-shadow:0 5px 0 #2a86b8;line-height:1.05}
 .balloons{width:min(92vw,640px);height:auto;margin:8px 0 18px}
@@ -60,6 +93,68 @@ h1{margin:0;font-size:clamp(52px,11vw,110px);font-weight:400;color:#fff;text-sha
 </style>
 </head>
 <body>
+
+<div class="bg" aria-hidden="true">
+  <svg width="0" height="0" style="position:absolute">
+    <!-- 공룡: 발이 (0,0)에 오도록 그림, 오른쪽을 봄 -->
+    <defs><g id="dino">
+      <g fill="#ffd23f">
+        <path d="M-26 -36l5 -12 5 10z"/><path d="M-14 -42l6 -13 5 11z"/><path d="M-1 -45l6 -12 4 11z"/>
+      </g>
+      <path d="M-26 -26Q-48 -26 -60 -10Q-42 -14 -22 -12z" fill="currentColor"/>
+      <rect x="-19" y="-12" width="10" height="12" rx="4" fill="currentColor"/>
+      <rect x="4" y="-12" width="10" height="12" rx="4" fill="currentColor"/>
+      <ellipse cx="-4" cy="-24" rx="25" ry="19" fill="currentColor"/>
+      <ellipse cx="11" cy="-38" rx="10" ry="13" fill="currentColor"/>
+      <ellipse cx="20" cy="-49" rx="17" ry="13" fill="currentColor"/>
+      <ellipse cx="0" cy="-17" rx="15" ry="10" fill="#fff" opacity=".45"/>
+      <rect x="14" y="-30" width="9" height="5" rx="2.5" fill="currentColor"/>
+      <circle cx="25" cy="-53" r="4.5" fill="#fff"/><circle cx="26.5" cy="-53" r="2.4" fill="#16324f"/>
+      <circle cx="29" cy="-44" r="3" fill="#ff8fa3" opacity=".8"/>
+      <path d="M27 -41Q32 -38 36 -43" stroke="#16324f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    </g></defs>
+  </svg>
+
+  <svg class="cloud c1" viewBox="0 0 160 70"><path d="M30 65a26 26 0 0 1 4-50 32 32 0 0 1 60-6 26 26 0 0 1 40 22 18 18 0 0 1-4 34z"/></svg>
+  <svg class="cloud c2" viewBox="0 0 160 70"><path d="M30 65a26 26 0 0 1 4-50 32 32 0 0 1 60-6 26 26 0 0 1 40 22 18 18 0 0 1-4 34z"/></svg>
+
+  <div class="ground"></div>
+  <div class="sand l"></div><div class="sand r"></div>
+
+  <!-- 그네 -->
+  <svg class="swing" viewBox="0 0 260 300">
+    <g stroke="#e0482c" stroke-width="10" stroke-linecap="round">
+      <line x1="14" y1="298" x2="40" y2="30"/><line x1="66" y1="298" x2="40" y2="30"/>
+      <line x1="194" y1="298" x2="220" y2="30"/><line x1="246" y1="298" x2="220" y2="30"/>
+    </g>
+    <line x1="30" y1="32" x2="230" y2="32" stroke="#1e9be0" stroke-width="12" stroke-linecap="round"/>
+    <g class="seat">
+      <g stroke="#555" stroke-width="3"><line x1="104" y1="34" x2="104" y2="226"/><line x1="156" y1="34" x2="156" y2="226"/></g>
+      <rect x="92" y="222" width="76" height="12" rx="5" fill="#ffd23f"/>
+      <use href="#dino" transform="translate(126 224) scale(1.15)" color="#4cd07d"/>
+    </g>
+  </svg>
+
+  <!-- 미끄럼틀 -->
+  <svg class="slide" viewBox="0 0 320 300" overflow="visible">
+    <g stroke="#8b5cf6" stroke-width="8" stroke-linecap="round">
+      <line x1="40" y1="298" x2="40" y2="92"/><line x1="72" y1="298" x2="72" y2="92"/>
+      <line x1="40" y1="250" x2="72" y2="250"/><line x1="40" y1="205" x2="72" y2="205"/><line x1="40" y1="160" x2="72" y2="160"/><line x1="40" y1="120" x2="72" y2="120"/>
+    </g>
+    <rect x="34" y="88" width="80" height="12" rx="5" fill="#8b5cf6"/>
+    <line x1="112" y1="96" x2="112" y2="298" stroke="#8b5cf6" stroke-width="8"/>
+    <path d="M104 92L118 92L306 284L306 298L286 298Z" fill="#ff6b4a"/>
+    <path d="M104 92L306 290" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/>
+    <g class="rider"><g class="step">
+      <use href="#dino" transform="scale(1.05)" color="#ff8fc7"/>
+    </g></g>
+  </svg>
+
+  <!-- 아기 공룡 (정답 맞히면 폴짝) -->
+  <svg class="baby" viewBox="0 0 120 104">
+    <g><use href="#dino" transform="translate(62 100) scale(1.35)" color="#1e9be0"/></g>
+  </svg>
+</div>
 
 <section id="start" class="screen on">
   <h1>숫자놀이</h1>
@@ -186,6 +281,7 @@ async function pick(btn) {
   if (n === s.target) {
     busy = true;
     btn.classList.add('yes'); ding(); burst();
+    document.body.classList.add('cheer'); setTimeout(() => document.body.classList.remove('cheer'), 1500);
     s.stars++; s.round++; s.miss = 0;
     if (++s.streak >= 3 && s.count < MAX) { s.count++; s.streak = 0; }
     drawStars();
