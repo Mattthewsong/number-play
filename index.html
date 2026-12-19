@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>숫자놀이</title>
+<meta name="claude:search" content="어린아이를 위한 1부터 10까지 숫자 찾기 놀이. 음성으로 숫자를 불러주면 화면의 큰 숫자 카드 중에서 그 숫자를 터치한다. 하늘색 바탕에 알록달록한 풍선과 숫자 카드, 점 힌트, 별 보상이 있는 유아용 교육 게임.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#5ec4f2,#173a5c);--bg2:light-dark(#8fd8f7,#1f4a73);--ink:#16324f;--card:#fff;--sun:#ffd23f;--hot:#ff6b4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(var(--bg) 0 70%,var(--bg2));color:var(--ink);font:20px/1.3 Jua,"Apple SD Gothic Neo",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:4px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.screen.on{display:flex}
+h1{margin:0;font-size:clamp(52px,11vw,110px);font-weight:400;color:#fff;text-shadow:0 5px 0 #2a86b8;line-height:1.05}
+.balloons{width:min(92vw,640px);height:auto;margin:8px 0 18px}
+.balloons g{animation:bob 3s ease-in-out infinite}
+.balloons g:nth-child(2n){animation-delay:-1.4s}.balloons g:nth-child(3n){animation-delay:-.7s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.play{width:clamp(130px,24vw,190px);aspect-ratio:1;border-radius:50%;background:var(--hot);box-shadow:0 10px 0 #c9452a;display:grid;place-items:center}
+.play:active{transform:translateY(6px);box-shadow:0 4px 0 #c9452a}
+.play svg{width:46%;margin-left:8%}
+.hint{color:#fff;margin-top:22px;font-size:22px;opacity:.9}
+.bar{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 0}
+.stars{display:flex;gap:4px;flex-wrap:wrap}
+.stars i{width:clamp(22px,4.2vw,40px);aspect-ratio:1;background:#ffffff55;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);transition:background .3s}
+.stars i.got{background:var(--sun);animation:pop .5s}
+.ctl{display:flex;gap:10px}
+.round{width:64px;height:64px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #2a86b8;display:grid;place-items:center}
+.round:active{transform:translateY(4px);box-shadow:0 1px 0 #2a86b8}
+.round svg{width:34px}
+#ask{font-size:clamp(40px,8vw,84px);color:#fff;text-shadow:0 4px 0 #2a86b8;margin:40px 0 4vh;text-align:center;min-height:1.2em}
+#cards{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(12px,2.5vw,28px);max-width:1100px}
+.card{width:clamp(130px,20vw,200px);aspect-ratio:3/4;border-radius:28px;background:var(--card);box-shadow:0 10px 0 var(--c);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%;transition:opacity .3s,transform .15s;animation:in .4s backwards}
+.card:active{transform:translateY(6px);box-shadow:0 4px 0 var(--c)}
+.card b{font-weight:400;font-size:clamp(80px,13vw,140px);line-height:1;color:var(--c)}
+.dots{display:grid;grid-template-columns:repeat(5,auto);gap:5px;justify-content:center;min-height:30px}
+.dots span{width:clamp(11px,1.8vw,17px);aspect-ratio:1;border-radius:50%;background:var(--c)}
+.card.no{opacity:.25;pointer-events:none;transform:scale(.9)}
+.card.yes{animation:win .7s;box-shadow:0 0 0 8px var(--sun),0 10px 0 var(--c)}
+.card.help{animation:glow 1s infinite}
+@keyframes in{from{transform:scale(.4);opacity:0}}
+@keyframes pop{40%{transform:scale(1.5)}}
+@keyframes win{30%{transform:scale(1.18) rotate(-4deg)}60%{transform:scale(1.12) rotate(4deg)}}
+@keyframes glow{50%{box-shadow:0 0 0 12px var(--sun),0 10px 0 var(--c);transform:scale(1.06)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.boom{position:fixed;top:-40px;width:30px;height:30px;background:var(--sun);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:fall 1.8s ease-in forwards;pointer-events:none}
+#end .big{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:620px;margin:22px 0 30px}
+#end .big i{width:56px;aspect-ratio:1;background:var(--sun);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:pop .5s backwards}
+#end p{color:#fff;font-size:clamp(30px,6vw,52px);margin:0;text-align:center;text-shadow:0 3px 0 #2a86b8}
+.again{background:var(--hot);color:#fff;font-size:34px;padding:18px 48px;border-radius:40px;box-shadow:0 8px 0 #c9452a}
+.again:active{transform:translateY(5px);box-shadow:0 3px 0 #c9452a}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<section id="start" class="screen on">
+  <h1>숫자놀이</h1>
+  <svg class="balloons" viewBox="0 0 640 230" aria-hidden="true">
+    <g><path d="M70 150 Q66 190 74 228" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="70" cy="105" rx="42" ry="50" fill="#ff6b4a"/><text x="70" y="124" font-size="56" text-anchor="middle" fill="#fff" font-family="Jua">1</text></g>
+    <g><path d="M190 120 Q186 170 194 228" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="190" cy="72" rx="44" ry="52" fill="#ffd23f"/><text x="190" y="92" font-size="56" text-anchor="middle" fill="#16324f" font-family="Jua">2</text></g>
+    <g><path d="M320 140 Q316 180 324 228" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="320" cy="92" rx="46" ry="54" fill="#4cd07d"/><text x="320" y="113" font-size="58" text-anchor="middle" fill="#fff" font-family="Jua">3</text></g>
+    <g><path d="M450 115 Q446 170 454 228" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="450" cy="66" rx="44" ry="52" fill="#a66cff"/><text x="450" y="86" font-size="56" text-anchor="middle" fill="#fff" font-family="Jua">4</text></g>
+    <g><path d="M570 150 Q566 190 574 228" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="570" cy="105" rx="42" ry="50" fill="#ff8fc7"/><text x="570" y="124" font-size="56" text-anchor="middle" fill="#fff" font-family="Jua">5</text></g>
+  </svg>
+  <button class="play" id="go" aria-label="시작"><svg viewBox="0 0 24 24"><path d="M5 3l16 9-16 9z" fill="#fff"/></svg></button>
+  <div class="hint">눌러서 시작해요</div>
+</section>
+
+<section id="game" class="screen">
+  <div class="bar">
+    <div class="stars" id="stars"></div>
+    <div class="ctl">
+      <button class="round" id="again" aria-label="다시 듣기"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z" fill="#16324f"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="#16324f" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>
+      <button class="round" id="home" aria-label="처음으로"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" fill="#16324f"/></svg></button>
+    </div>
+  </div>
+  <div id="ask"></div>
+  <div id="cards"></div>
+</section>
+
+<section id="end" class="screen">
+  <p>준희야, 재희야<br>정말 잘했어!</p>
+  <div class="big" id="bigstars"></div>
+  <button class="again" id="replay">또 하자!</button>
+</section>
+
+<script>
+{
+const ROUNDS = 10, MIN = 2, MAX = 5;
+const WORD = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구', '십'];
+const JOSA = ['', '을', '를', '을', '를', '를', '을', '을', '을', '를', '을'];
+const COLOR = ['', '#ff6b4a', '#f5a400', '#2fb865', '#8b5cf6', '#ff5fa8', '#1e9be0', '#e0482c', '#14a3a0', '#d97706', '#6366f1'];
+const PRAISE = ['잘했어!', '최고야!', '맞았어!', '멋지다!', '정답이야!'];
+const $ = id => document.getElementById(id);
+
+let s = { round: 0, stars: 0, count: MIN, streak: 0, miss: 0, last: 0, target: 0, wrong: 0, opts: [] };
+let busy = false, voice = null, ac = null;
+
+/* ---------- 음성 ---------- */
+const tts = window.speechSynthesis;
+function pickVoice() {
+  const vs = tts ? tts.getVoices().filter(v => /^ko/i.test(v.lang)) : [];
+  voice = vs.find(v => /yuna|sora|female|여/i.test(v.name)) || vs[0] || null;
+}
+if (tts) { pickVoice(); tts.onvoiceschanged = pickVoice; }
+
+function say(text, rate = 0.85) {
+  return new Promise(done => {
+    if (!tts) return setTimeout(done, 900);
+    tts.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = rate; u.pitch = 1.15;
+    if (voice) u.voice = voice;
+    let fin = false;
+    const end = () => { if (!fin) { fin = true; done(); } };
+    u.onend = end; u.onerror = end;
+    setTimeout(end, 600 + text.length * 260);
+    tts.speak(u);
+  });
+}
+
+/* ---------- 효과음 ---------- */
+function tone(freqs, type = 'sine', len = 0.14) {
+  if (!ac) return;
+  freqs.forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * len;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len * 1.6);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len * 1.7);
+  });
+}
+const ding = () => tone([660, 880, 1320]);
+const boop = () => tone([260, 200], 'triangle', 0.16);
+
+/* ---------- 화면 ---------- */
+function show(id) { document.querySelectorAll('.screen').forEach(e => e.classList.toggle('on', e.id === id)); }
+
+function drawStars() {
+  $('stars').innerHTML = Array.from({ length: ROUNDS }, (_, i) => `<i class="${i < s.stars ? 'got' : ''}"></i>`).join('');
+}
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function newQuestion() {
+  let t;
+  do { t = 1 + (Math.random() * 10 | 0); } while (t === s.last);
+  const pool = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(n => n !== t));
+  s.target = t; s.last = t; s.wrong = 0;
+  s.opts = shuffle([t, ...pool.slice(0, s.count - 1)]);
+}
+
+function drawCards() {
+  $('cards').innerHTML = s.opts.map((n, i) =>
+    `<button class="card" data-n="${n}" style="--c:${COLOR[n]};animation-delay:${i * 0.08}s" aria-label="${n}">
+       <b>${n}</b><span class="dots">${'<span></span>'.repeat(n)}</span>
+     </button>`).join('');
+}
+
+const askText = n => `${WORD[n]}${JOSA[n]} 찾아봐!`;
+
+async function ask() {
+  $('ask').textContent = `${s.target}${JOSA[s.target]} 찾아봐!`;
+  await say(askText(s.target));
+}
+
+async function nextRound() {
+  if (s.round >= ROUNDS) return finish();
+  newQuestion(); drawCards(); drawStars();
+  busy = false;
+  ask();
+}
+
+async function pick(btn) {
+  if (busy) return;
+  const n = +btn.dataset.n;
+  if (n === s.target) {
+    busy = true;
+    btn.classList.add('yes'); ding(); burst();
+    s.stars++; s.round++; s.miss = 0;
+    if (++s.streak >= 3 && s.count < MAX) { s.count++; s.streak = 0; }
+    drawStars();
+    $('ask').textContent = PRAISE[Math.random() * PRAISE.length | 0];
+    await say($('ask').textContent, 0.95);
+    setTimeout(nextRound, 350);
+  } else {
+    busy = true;
+    btn.classList.add('no'); boop();
+    s.wrong++; s.streak = 0;
+    if (++s.miss >= 2 && s.count > MIN) { s.count--; s.miss = 0; }
+    if (s.wrong >= 3) document.querySelector(`.card[data-n="${s.target}"]`).classList.add('help');
+    $('ask').textContent = '다시 찾아볼까?';
+    await say('다시 찾아볼까?', 0.95);
+    busy = false;
+    ask();
+  }
+}
+
+function burst() {
+  for (let i = 0; i < 14; i++) {
+    const e = document.createElement('div');
+    e.className = 'boom';
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.animationDelay = Math.random() * 0.4 + 's';
+    e.style.transform = `scale(${0.6 + Math.random()})`;
+    document.body.appendChild(e);
+    setTimeout(() => e.remove(), 2400);
+  }
+}
+
+async function finish() {
+  show('end');
+  $('bigstars').innerHTML = Array.from({ length: s.stars }, (_, i) => `<i style="animation-delay:${i * 0.12}s"></i>`).join('');
+  tone([523, 659, 784, 1047], 'sine', 0.18);
+  burst();
+  await say(`별 ${s.stars}개 모았어! 준희야, 재희야, 정말 잘했어!`, 0.9);
+}
+
+async function begin(resume) {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
+  if (!resume) s = { ...s, round: 0, stars: 0, count: MIN, streak: 0, miss: 0 };
+  show('game'); drawStars();
+  $('cards').innerHTML = '';
+  busy = true;
+  $('ask').textContent = '준희야, 재희야, 숫자놀이 하자!';
+  await say('준희야, 재희야, 숫자놀이 하자!', 0.9);
+  nextRound();
+}
+
+/* ---------- 이벤트 ---------- */
+let resumable = false;
+$('go').addEventListener('click', () => { begin(resumable); resumable = false; });
+$('replay').addEventListener('click', () => begin(false));
+$('again').addEventListener('click', () => { if (!busy) ask(); });
+$('home').addEventListener('click', () => { if (tts) tts.cancel(); busy = true; show('start'); });
+$('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (b) pick(b); });
+
+/* 페이지가 새로 고쳐져도 진행 상황 유지 */
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => s);
+const start = d => { if (d && d.round > 0 && d.round < ROUNDS) { s = { ...s, ...d }; resumable = true; } };
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
